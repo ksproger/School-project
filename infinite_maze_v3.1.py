@@ -4,7 +4,7 @@ import time
 import json
 import os
 
-# TODO: Add unvisible walls, more info in debug mode, add more structures
+# TODO: Add textures, color settings in setup, control key for debug mode, more info in debug mode, add more structures
 try:
     import pygame
 except ImportError:
@@ -51,6 +51,7 @@ class Random:
 SETUP_MODE = True
 #===============================
 
+UNVISIBLE_WALL_CHANCE = 0.01
 DEBUG_MODE = False
 CHUNK_SIZE = 16
 TILE_SIZE = 25
@@ -112,10 +113,16 @@ if SETUP_MODE:
             self.entry_chance.insert(0, str(STRUCTURE_SPAWN_CHANCE))
             self.entry_chance.grid(row=6, column=1, sticky="w")
 
-            # 8. STRUCTURES_DIR (абсолютный путь к файлу)
-            tk.Label(master, text="STRUCTURES_DIR:").grid(row=7, column=0, sticky="w", pady=4)
+            # 8. UNVISIBLE_WALL_CHANCE (float 0-1)
+            tk.Label(master, text="UNVISIBLE_WALL_CHANCE (0–1):").grid(row=7, column=0, sticky="w", pady=4)
+            self.entry_unvisible_chance = tk.Entry(master, width=28)
+            self.entry_unvisible_chance.insert(0, str(UNVISIBLE_WALL_CHANCE))
+            self.entry_unvisible_chance.grid(row=7, column=1, sticky="w")
+
+            # 9. STRUCTURES_DIR (абсолютный путь к файлу)
+            tk.Label(master, text="STRUCTURES_DIR:").grid(row=8, column=0, sticky="w", pady=4)
             dir_frame = tk.Frame(master)
-            dir_frame.grid(row=7, column=1, sticky="w")
+            dir_frame.grid(row=8, column=1, sticky="w")
 
             self.entry_dir = tk.Entry(dir_frame, width=28)
             self.entry_dir.insert(0, os.path.abspath(STRUCTURES_DIR))
@@ -157,6 +164,10 @@ if SETUP_MODE:
                 if not (0.0 <= chance <= 1.0):
                     raise ValueError("STRUCTURE_SPAWN_CHANCE должен быть от 0 до 1.")
 
+                chance_unvisible = float(self.entry_unvisible_chance.get().replace(",", "."))
+                if not (0.0 <= chance_unvisible <= 1.0):
+                    raise ValueError("UNVISIBLE_WALL_CHANCE должен быть от 0 до 1.")
+
                 structures_dir = self.entry_dir.get().strip()
                 if not structures_dir or not os.path.isabs(structures_dir):
                     raise ValueError("Укажите корректный абсолютный путь в STRUCTURES_DIR.")
@@ -169,6 +180,7 @@ if SETUP_MODE:
                     chunk_size,
                     new_seed,
                     chance,
+                    chance_unvisible,
                     structures_dir,
                 )
                 return True
@@ -197,6 +209,7 @@ if SETUP_MODE:
         CHUNK_SIZE,
         seed,
         STRUCTURE_SPAWN_CHANCE,
+        UNVISIBLE_WALL_CHANCE,
         STRUCTURES_DIR,
     ) = dialog.result
 
@@ -228,14 +241,15 @@ except FileNotFoundError:
     structures_json = {}
 
 class Chunk:
-    def __init__(self, size, structures_json=None, exits_down = None, exits_up = None, exits_left = None, exits_right = None):
+    def __init__(self, size, structures_json=None, exits_down = None, exits_up = None, exits_left = None, exits_right = None, can_be_unvisible=True):
         self.size = size
         self.structures_json = structures_json
         self.exits_down = set(exits_down) if exits_down else set()
         self.exits_up = set(exits_up) if exits_up else set()
         self.exits_left = set(exits_left) if exits_left else set()
         self.exits_right = set(exits_right) if exits_right else set()
-        self.matrix = [[1 for _ in range(size)] for _ in range(size)]
+        self.unvisible = random.random() < UNVISIBLE_WALL_CHANCE if can_be_unvisible else False
+        self.matrix = [[6 if self.unvisible else 1 for _ in range(size)] for _ in range(size)]
     def generate_from_exits(self):
         def carve_path(x, y):
             directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
@@ -260,7 +274,7 @@ class Chunk:
                         self.exits_down.add(x)
                         self.matrix[x][self.size - 1] = 0
                     continue
-                if self.matrix[nx][ny] == 1:
+                if self.matrix[nx][ny] in [1, 6]:
                     self.matrix[nx][ny] = 0
                     self.matrix[x + dx][y + dy] = 0
                     carve_path(nx, ny)
@@ -456,8 +470,10 @@ while True:
             pygame.quit()
             exit()
         elif event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_s:
+            if event.key == pygame.K_s and DEBUG_MODE:
                 maze.up_shift()
+            elif event.key == pygame.K_d and SETUP_MODE:
+                DEBUG_MODE = not DEBUG_MODE
     keys = pygame.key.get_pressed()
 
     if keys[pygame.K_LEFT]:
@@ -646,6 +662,9 @@ while True:
                     pygame.draw.rect(screen, (160, 82, 45), ((i - player_x + CAN_SEE_BLOCKS) * TILE_SIZE + camera_offset_x, (j - player_y + CAN_SEE_BLOCKS) * TILE_SIZE + camera_offset_y, TILE_SIZE, TILE_SIZE))
                 elif cell == 5: # decoration
                     pygame.draw.rect(screen, (127, 140, 141), ((i - player_x + CAN_SEE_BLOCKS) * TILE_SIZE + camera_offset_x, (j - player_y + CAN_SEE_BLOCKS) * TILE_SIZE + camera_offset_y, TILE_SIZE, TILE_SIZE))
+                elif cell == 6 and DEBUG_MODE:  # unvisible wall, only show in debug mode
+                    pygame.draw.rect(screen, (10, 10, 10), ((i - player_x + CAN_SEE_BLOCKS) * TILE_SIZE + camera_offset_x, (j - player_y + CAN_SEE_BLOCKS) * TILE_SIZE + camera_offset_y, TILE_SIZE, TILE_SIZE), 2)
+
         pygame.draw.rect(screen, (255, 0, 0), (CAN_SEE_BLOCKS * TILE_SIZE, CAN_SEE_BLOCKS * TILE_SIZE, TILE_SIZE, TILE_SIZE))
     moved = False
     if camera_offset_x > 0:
