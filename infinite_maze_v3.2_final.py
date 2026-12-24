@@ -46,12 +46,26 @@ class Random:
     def randint(self, a, b):
         return a + int(self.random() * (b - a + 1))
 
+def move_towards(current, target, step):
+    if current < target:
+        if step <= 0:
+            return current
+        return min(current + step, target)
+    elif current > target:
+        if step <= 0:
+            return current
+        return max(current - step, target)
+    return current
+
+def win():
+    pass  # Placeholder for the win function, as it was not provided in the snippet.
+
 SETUP_MODE = True
 
 UNVISIBLE_WALL_CHANCE = 0.01
 DEBUG_MODE = False
 CHUNK_SIZE = 16
-TILE_SIZE = 25
+TILE_SIZE = 36
 STRUCTURE_SPAWN_CHANCE = 0.02
 CAN_SEE_BLOCKS = 12
 SCREEN_SIZE = CAN_SEE_BLOCKS * TILE_SIZE * 2
@@ -82,8 +96,8 @@ if SETUP_MODE:
             self.spin_see_blocks.insert(0, str(CAN_SEE_BLOCKS))
             self.spin_see_blocks.grid(row=2, column=1, sticky="w")
 
-            tk.Label(master, text="TILE_SIZE (10–30):").grid(row=3, column=0, sticky="w", pady=4)
-            self.spin_tile_size = tk.Spinbox(master, from_=10, to=30, width=10)
+            tk.Label(master, text="TILE_SIZE (10–36):").grid(row=3, column=0, sticky="w", pady=4)
+            self.spin_tile_size = tk.Spinbox(master, from_=10, to=36, width=10)
             self.spin_tile_size.delete(0, "end")
             self.spin_tile_size.insert(0, str(TILE_SIZE))
             self.spin_tile_size.grid(row=3, column=1, sticky="w")
@@ -156,8 +170,8 @@ if SETUP_MODE:
                     raise ValueError("CAN_SEE_BLOCKS должен быть от 4 до 14.")
 
                 tile_size = int(self.spin_tile_size.get())
-                if not (10 <= tile_size <= 30):
-                    raise ValueError("TILE_SIZE должен быть от 10 до 30.")
+                if not (10 <= tile_size <= 36):
+                    raise ValueError("TILE_SIZE должен быть от 10 до 36.")
 
                 chunk_size = int(self.spin_chunk_size.get())
                 if not (6 <= chunk_size <= 26) or chunk_size % 2 != 0:
@@ -242,9 +256,9 @@ if CAN_SEE_BLOCKS+1 >= CHUNK_SIZE * 2:
     print("ERROR[1]: CAN_SEE_BLOCKS+1 is not valid")
     print("CAN_SEE_BLOCKS+1 должен быть < CHUNK_SIZE * 2")
     exit(1)
-if TILE_SIZE <= 0:
+if not (10 <= TILE_SIZE <= 36):
     print("ERROR[1]: TILE_SIZE is not valid")
-    print("TILE_SIZE должен быть > 0")
+    print("TILE_SIZE должен быть от 10 до 36")
     exit(1)
 try:
     with open(STRUCTURES_DIR, 'r') as f:
@@ -457,8 +471,11 @@ class InfiniteMaze:
 
 pygame.init()
 
-screen = pygame.display.set_mode((SCREEN_SIZE, SCREEN_SIZE))
-
+screen = pygame.display.set_mode(
+    (SCREEN_SIZE, SCREEN_SIZE),
+    pygame.SCALED,
+    vsync=1
+)
 SPRITE_COORDS = {
     2: (128, 0),
     3: (64, 0),
@@ -696,19 +713,13 @@ while True:
                     pygame.draw.rect(screen, (160, 82, 45), (draw_x, draw_y, TILE_SIZE, TILE_SIZE))
                 elif cell == 5:
                     pygame.draw.rect(screen, (127, 140, 141), (draw_x, draw_y, TILE_SIZE, TILE_SIZE))
-                elif cell == 6 and DEBUG_MODE:
+                elif cell == 6 and (DEBUG_MODE or (abs(i - player_x) <= 1 and abs(j - player_y) <= 1)):
                     pygame.draw.rect(screen, (10, 10, 10), (draw_x, draw_y, TILE_SIZE, TILE_SIZE), 2)
 
         pygame.draw.rect(screen, (255, 0, 0), (CAN_SEE_BLOCKS * TILE_SIZE, CAN_SEE_BLOCKS * TILE_SIZE, TILE_SIZE, TILE_SIZE))
     moved = False
-    if camera_offset_x > 0:
-        camera_offset_x -= 5
-    elif camera_offset_x < 0:
-        camera_offset_x += 5
-    if camera_offset_y > 0:
-        camera_offset_y -= 5
-    elif camera_offset_y < 0:
-        camera_offset_y += 5
+    camera_offset_x = move_towards(camera_offset_x, 0, 5)
+    camera_offset_y = move_towards(camera_offset_y, 0, 5)
 
     if "ui_keys" in TEXTURES:
         plate = TEXTURES["ui_keys"]
