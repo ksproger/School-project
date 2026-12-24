@@ -58,8 +58,40 @@ def move_towards(current, target, step):
     return current
 
 def win():
-    pass  # Placeholder for the win function, as it was not provided in the snippet.
+    screen.fill((15, 20, 35))
 
+    title_font = pygame.font.SysFont("Arial", 72, bold=True)
+    subtitle_font = pygame.font.SysFont("Arial", 30)
+
+    title = title_font.render("YOU WIN!", True, (46, 204, 113))
+    subtitle = subtitle_font.render("You escaped the maze!", True, (255, 255, 255))
+
+    screen.blit(
+        title,
+        (SCREEN_SIZE // 2 - title.get_width() // 2,
+         SCREEN_SIZE // 2 - title.get_height()),
+    )
+
+    screen.blit(
+        subtitle,
+        (SCREEN_SIZE // 2 - subtitle.get_width() // 2,
+         SCREEN_SIZE // 2 + 10),
+    )
+
+    pygame.display.flip()
+
+    waiting = True
+    while waiting:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                waiting = False
+            elif event.type == pygame.KEYDOWN:
+                waiting = False
+
+        clock.tick(30)
+
+    pygame.quit()
+    sys.exit()
 SETUP_MODE = True
 
 UNVISIBLE_WALL_CHANCE = 0.01
@@ -568,9 +600,7 @@ while True:
                 moved = True
                 camera_offset_x = TILE_SIZE
             elif maze.chunks[(0, 0)].matrix[player_x + 1][player_y] == 2:
-                print("You found the exit!")
-                pygame.quit()
-                exit()
+                win()
             elif maze.chunks[(0, 0)].matrix[player_x + 1][player_y] == 3:
                 maze.chunks[(0, 0)].matrix[player_x + 1][player_y] = 0
                 player_key += 1
@@ -587,9 +617,7 @@ while True:
                 camera_offset_x = TILE_SIZE
                 maze.left_shift()
             elif maze.chunks[(1, 0)].matrix[0][player_y] == 2:
-                print("You found the exit!")
-                pygame.quit()
-                exit()
+                win()
             elif maze.chunks[(1, 0)].matrix[0][player_y] == 3:
                 maze.chunks[(1, 0)].matrix[0][player_y] = 0
                 player_key += 1
@@ -606,9 +634,7 @@ while True:
                 moved = True
                 camera_offset_y = -TILE_SIZE
             elif maze.chunks[(0, 0)].matrix[player_x][player_y - 1] == 2:
-                print("You found the exit!")
-                pygame.quit()
-                exit()
+                win()
             elif maze.chunks[(0, 0)].matrix[player_x][player_y - 1] == 3:
                 maze.chunks[(0, 0)].matrix[player_x][player_y - 1] = 0
                 player_key += 1
@@ -625,9 +651,7 @@ while True:
                 camera_offset_y = -TILE_SIZE
                 maze.down_shift()
             elif maze.chunks[(0, -1)].matrix[player_x][CHUNK_SIZE - 1] == 2:
-                print("You found the exit!")
-                pygame.quit()
-                exit()
+                win()
             elif maze.chunks[(0, -1)].matrix[player_x][CHUNK_SIZE - 1] == 3:
                 maze.chunks[(0, -1)].matrix[player_x][CHUNK_SIZE - 1] = 0
                 player_key += 1
@@ -644,9 +668,7 @@ while True:
                 moved = True
                 camera_offset_y = TILE_SIZE
             elif maze.chunks[(0, 0)].matrix[player_x][player_y + 1] == 2:
-                print("You found the exit!")
-                pygame.quit()
-                exit()
+                win()
             elif maze.chunks[(0, 0)].matrix[player_x][player_y + 1] == 3:
                 maze.chunks[(0, 0)].matrix[player_x][player_y + 1] = 0
                 player_key += 1
@@ -663,9 +685,7 @@ while True:
                 camera_offset_y = TILE_SIZE
                 maze.up_shift()
             elif maze.chunks[(0, 1)].matrix[player_x][0] == 2:
-                print("You found the exit!")
-                pygame.quit()
-                exit()
+                win()
             elif maze.chunks[(0, 1)].matrix[player_x][0] == 3:
                 maze.chunks[(0, 1)].matrix[player_x][0] = 0
                 player_key += 1
